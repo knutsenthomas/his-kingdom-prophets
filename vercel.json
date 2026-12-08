@@ -103,6 +103,10 @@
   ],
   "rewrites": [
     {
+      "source": "/:page(admission|about|hkm|support|personvern|terms|accessibility)",
+      "destination": "/_seo/:page.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

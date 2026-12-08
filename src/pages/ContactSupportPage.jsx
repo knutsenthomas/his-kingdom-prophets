@@ -70,26 +70,26 @@ export default function ContactSupportPage() {
           "@graph": [
             {
               "@type": "ContactPage",
-              "@id": "https://hkpc.no/support#webpage",
-              "url": "https://hkpc.no/support",
+              "@id": "https://www.hkpc.no/support#webpage",
+              "url": "https://www.hkpc.no/support",
               "name": isEn ? "Contact HKPC" : "Kontakt HKPC",
               "description": "Kontaktinformasjon og kontaktskjema for His Kingdom Prophetic Community."
             },
             {
               "@type": "BreadcrumbList",
-              "@id": "https://hkpc.no/support#breadcrumb",
+              "@id": "https://www.hkpc.no/support#breadcrumb",
               "itemListElement": [
                 {
                   "@type": "ListItem",
                   "position": 1,
                   "name": "Hjem",
-                  "item": "https://hkpc.no/"
+                  "item": "https://www.hkpc.no/"
                 },
                 {
                   "@type": "ListItem",
                   "position": 2,
                   "name": isEn ? "Contact & Support" : "Kontakt & Støtte",
-                  "item": "https://hkpc.no/support"
+                  "item": "https://www.hkpc.no/support"
                 }
               ]
             }
