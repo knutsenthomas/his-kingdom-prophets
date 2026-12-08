@@ -30,25 +30,25 @@ export default function PrivacyPolicyPage() {
           "@graph": [
             {
               "@type": "WebPage",
-              "@id": "https://hkpc.no/personvern#webpage",
-              "url": "https://hkpc.no/personvern",
+              "@id": "https://www.hkpc.no/personvern#webpage",
+              "url": "https://www.hkpc.no/personvern",
               "name": isEn ? "Privacy Policy" : "Personvernerklæring"
             },
             {
               "@type": "BreadcrumbList",
-              "@id": "https://hkpc.no/personvern#breadcrumb",
+              "@id": "https://www.hkpc.no/personvern#breadcrumb",
               "itemListElement": [
                 {
                   "@type": "ListItem",
                   "position": 1,
                   "name": "Hjem",
-                  "item": "https://hkpc.no/"
+                  "item": "https://www.hkpc.no/"
                 },
                 {
                   "@type": "ListItem",
                   "position": 2,
                   "name": isEn ? "Privacy Policy" : "Personvernerklæring",
-                  "item": "https://hkpc.no/personvern"
+                  "item": "https://www.hkpc.no/personvern"
                 }
               ]
             }

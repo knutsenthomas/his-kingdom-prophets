@@ -30,25 +30,25 @@ export default function TermsOfServicePage() {
           "@graph": [
             {
               "@type": "WebPage",
-              "@id": "https://hkpc.no/terms#webpage",
-              "url": "https://hkpc.no/terms",
+              "@id": "https://www.hkpc.no/terms#webpage",
+              "url": "https://www.hkpc.no/terms",
               "name": isEn ? "Terms of Service" : "Brukervilkår"
             },
             {
               "@type": "BreadcrumbList",
-              "@id": "https://hkpc.no/terms#breadcrumb",
+              "@id": "https://www.hkpc.no/terms#breadcrumb",
               "itemListElement": [
                 {
                   "@type": "ListItem",
                   "position": 1,
                   "name": "Hjem",
-                  "item": "https://hkpc.no/"
+                  "item": "https://www.hkpc.no/"
                 },
                 {
                   "@type": "ListItem",
                   "position": 2,
                   "name": isEn ? "Terms of Service" : "Brukervilkår",
-                  "item": "https://hkpc.no/terms"
+                  "item": "https://www.hkpc.no/terms"
                 }
               ]
             }

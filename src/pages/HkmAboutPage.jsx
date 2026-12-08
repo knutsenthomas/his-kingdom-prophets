@@ -86,28 +86,28 @@ export default function HkmAboutPage() {
               "@id": "https://hiskingdomministry.no/#organization",
               "name": "His Kingdom Ministry",
               "url": "https://hiskingdomministry.no",
-              "logo": "https://hkpc.no/logo.png",
+              "logo": "https://www.hkpc.no/logo.png",
               "sameAs": [
-                "https://hkpc.no",
+                "https://www.hkpc.no",
                 "https://hiskingdomdesigns.no",
                 "https://www.youtube.com/@hiskingdomministry"
               ]
             },
             {
               "@type": "BreadcrumbList",
-              "@id": "https://hkpc.no/hkm#breadcrumb",
+              "@id": "https://www.hkpc.no/hkm#breadcrumb",
               "itemListElement": [
                 {
                   "@type": "ListItem",
                   "position": 1,
                   "name": "Hjem",
-                  "item": "https://hkpc.no/"
+                  "item": "https://www.hkpc.no/"
                 },
                 {
                   "@type": "ListItem",
                   "position": 2,
                   "name": "His Kingdom Ministry",
-                  "item": "https://hkpc.no/hkm"
+                  "item": "https://www.hkpc.no/hkm"
                 }
               ]
             }

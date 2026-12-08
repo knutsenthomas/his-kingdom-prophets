@@ -36,4 +36,4 @@ User-agent: Applebot
 Allow: /
 
 # Canonical Sitemap & LLM Knowledge Index
-Sitemap: https://hkpc.no/sitemap.xml
+Sitemap: https://www.hkpc.no/sitemap.xml

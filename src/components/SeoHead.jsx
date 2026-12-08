@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { canonicalUrlFor, SITE_ORIGIN } from '@/lib/seo-urls';
 
 /**
  * SeoHead - Enterprise-grade dynamic Head & Meta manager for React SPA.
@@ -11,14 +12,14 @@ export default function SeoHead({
   description,
   canonicalPath,
   type = 'website',
-  image = 'https://hkpc.no/og-image.jpg',
+  image = `${SITE_ORIGIN}/og-image.jpg`,
   keywords,
   schema,
   noindex = false
 }) {
   const location = useLocation();
   const currentPath = canonicalPath || location.pathname;
-  const canonicalUrl = `https://hkpc.no${currentPath === '/' ? '' : currentPath}`;
+  const canonicalUrl = canonicalUrlFor(currentPath);
 
   const defaultTitle = 'His Kingdom Prophetic Community | Profetisk Skole & Utrustningssenter';
   const fullTitle = title 

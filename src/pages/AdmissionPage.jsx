@@ -1064,7 +1064,7 @@ export default function AdmissionPage() {
           "@graph": [
             {
               "@type": "Course",
-              "@id": "https://hkpc.no/#course-year1",
+              "@id": "https://www.hkpc.no/#course-year1",
               name: "His Kingdom Prophetic Community - 1. Studieår (Track 1)",
               courseCode: "HKPC-Y1",
               description:
@@ -1072,7 +1072,7 @@ export default function AdmissionPage() {
               provider: {
                 "@type": "EducationalOrganization",
                 name: "His Kingdom Prophetic Community",
-                url: "https://hkpc.no",
+                url: "https://www.hkpc.no",
               },
               educationalLevel: "Bibelskole & Disippeltrening",
               educationalCredentialAwarded: "Kursbevis i Profetisk Utrustning",
@@ -1085,24 +1085,24 @@ export default function AdmissionPage() {
                 category: "Tuition",
                 availability: "https://schema.org/InStock",
                 validFrom: "2027-01-01",
-                url: "https://hkpc.no/admission",
+                url: "https://www.hkpc.no/admission",
               },
             },
             {
               "@type": "BreadcrumbList",
-              "@id": "https://hkpc.no/admission#breadcrumb",
+              "@id": "https://www.hkpc.no/admission#breadcrumb",
               itemListElement: [
                 {
                   "@type": "ListItem",
                   position: 1,
                   name: "Hjem",
-                  item: "https://hkpc.no/",
+                  item: "https://www.hkpc.no/",
                 },
                 {
                   "@type": "ListItem",
                   position: 2,
                   name: "Opptak & Priser",
-                  item: "https://hkpc.no/admission",
+                  item: "https://www.hkpc.no/admission",
                 },
               ],
             },

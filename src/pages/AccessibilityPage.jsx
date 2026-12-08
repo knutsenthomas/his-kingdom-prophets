@@ -29,25 +29,25 @@ export default function AccessibilityPage() {
           "@graph": [
             {
               "@type": "WebPage",
-              "@id": "https://hkpc.no/accessibility#webpage",
-              "url": "https://hkpc.no/accessibility",
+              "@id": "https://www.hkpc.no/accessibility#webpage",
+              "url": "https://www.hkpc.no/accessibility",
               "name": isEn ? "Accessibility Statement" : "Tilgjengelighetserklæring"
             },
             {
               "@type": "BreadcrumbList",
-              "@id": "https://hkpc.no/accessibility#breadcrumb",
+              "@id": "https://www.hkpc.no/accessibility#breadcrumb",
               "itemListElement": [
                 {
                   "@type": "ListItem",
                   "position": 1,
                   "name": "Hjem",
-                  "item": "https://hkpc.no/"
+                  "item": "https://www.hkpc.no/"
                 },
                 {
                   "@type": "ListItem",
                   "position": 2,
                   "name": isEn ? "Accessibility" : "Tilgjengelighet",
-                  "item": "https://hkpc.no/accessibility"
+                  "item": "https://www.hkpc.no/accessibility"
                 }
               ]
             }
