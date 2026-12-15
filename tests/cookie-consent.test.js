@@ -9,9 +9,11 @@ test('only explicit current unexpired consent is accepted', () => {
  for (const value of [null,{}, {...record,analytics:'true'}, {...record,version:1}, {...record,savedAt:now+1}, {...record,savedAt:now-CONSENT_MAX_AGE}]) assert.equal(parseConsent(JSON.stringify(value),now),null);
  assert.equal(parseConsent('broken',now),null);
 });
-test('sensitive and unknown routes are excluded and public URLs are sanitized', () => {
- for(const path of ['/betaling','/gi-gave','/opptak','/admission','/admin','/student/courses','/support','/login','/unknown']) assert.equal(analyticsPage(path),false);
- assert.equal(cleanAnalyticsEvent({url:'https://www.hkpc.no/betaling?email=private@example.no'}),null);
+test('all pages are counted and URLs are reduced to the path', () => {
+ for(const path of ['/','/about','/betaling','/gi-gave','/opptak','/admission','/admin','/student/courses','/support','/login']) assert.equal(analyticsPage(path),true);
+ for(const path of [undefined,'','about']) assert.equal(analyticsPage(path),false);
+ assert.deepEqual(cleanAnalyticsEvent({url:'https://www.hkpc.no/betaling?email=private@example.no',type:'pageview'}),{url:'https://www.hkpc.no/betaling',type:'pageview'});
+ assert.equal(cleanAnalyticsEvent({url:'not a url'}),null);
  assert.deepEqual(cleanAnalyticsEvent({url:'https://www.hkpc.no/about?email=private@example.no#secret',type:'pageview'}),{url:'https://www.hkpc.no/about',type:'pageview'});
 });
 

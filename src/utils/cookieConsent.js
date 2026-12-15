@@ -8,9 +8,10 @@ export function parseConsent(raw, now = Date.now()) {
     return value;
   } catch { return null; }
 }
-// Only public information pages. Never send form, payment, account or admin URLs.
+// Every page is counted after consent (Thomas, 15 December 2026). Only the path is sent:
+// query strings and fragments are stripped, so form, payment and account details never reach analytics.
 export function analyticsPage(pathname) {
-  return ['/', '/about', '/hkm', '/apper', '/privacy', '/personvern', '/terms', '/accessibility'].includes(pathname);
+  return typeof pathname === 'string' && pathname.startsWith('/');
 }
 export function cleanAnalyticsEvent(event) {
   try {
