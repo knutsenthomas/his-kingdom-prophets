@@ -4,12 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { useApp } from "@/contexts/AppContext";
 import { useState, useEffect } from "react";
 import { ADMISSION_OPEN_DATE } from "../features/admission/lib/ADMISSION_OPEN_DATE";
-import {
-  sanitizeEmail,
-  sanitizeEmailSubject,
-  escapeHtml,
-  escapeHtmlWithLineBreaks,
-} from "@/utils/security";
+import { sanitizeEmail, sanitizeEmailSubject } from "@/utils/security";
+import { isValidEmail } from "../features/admission/lib/isValidEmail";
 import { DRAFT_KEY } from "../features/admission/lib/DRAFT_KEY";
 import { DRAFT_STEP_KEY } from "../features/admission/lib/DRAFT_STEP_KEY";
 import { calculateAge } from "../features/admission/lib/calculateAge";
@@ -65,9 +61,20 @@ export default function AdmissionPage() {
   const isFormManuallyOpen = Boolean(admissionFormOpen);
 
   // Check if admission is open (automatically unlocks on Jan 1, 2027, or when toggled open by admin, or with ?preview=true / admin)
+  const [openDateReached, setOpenDateReached] = useState(
+    () => new Date() >= ADMISSION_OPEN_DATE,
+  );
+  // Unlock the form for visitors who already have the page open at midnight.
+  useEffect(() => {
+    if (openDateReached) return undefined;
+    const timer = setInterval(() => {
+      if (new Date() >= ADMISSION_OPEN_DATE) setOpenDateReached(true);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [openDateReached]);
   const isAdmissionOpen =
     isFormManuallyOpen ||
-    new Date() >= ADMISSION_OPEN_DATE ||
+    openDateReached ||
     isPreviewMode ||
     isAdmin;
 
@@ -79,7 +86,7 @@ export default function AdmissionPage() {
 
   const handleInterestSubmit = async (e) => {
     if (e) e.preventDefault();
-    if (!interestEmail.trim() || !interestEmail.includes("@")) {
+    if (!isValidEmail(interestEmail)) {
       showToast(
         language === "en"
           ? "Please enter a valid email address."
@@ -124,7 +131,12 @@ export default function AdmissionPage() {
       );
     } catch (err) {
       console.error("Kunne ikke lagre interesse:", err);
-      showToast("Noe gikk galt: " + err.message, "error");
+      showToast(
+        language === "en"
+          ? "Something went wrong. Please try again."
+          : "Noe gikk galt. Prøv igjen.",
+        "error",
+      );
     } finally {
       setIsSubmittingInterest(false);
     }
@@ -175,6 +187,14 @@ export default function AdmissionPage() {
   const [paymentStep, setPaymentStep] = useState("form"); // 'form', 'payment', 'success'
   const [clientSecret, setClientSecret] = useState("");
   const [paymentError, setPaymentError] = useState("");
+
+  // The form collapses on success; bring the confirmation into view.
+  useEffect(() => {
+    if (paymentStep !== "success") return;
+    document
+      .getElementById("apply-form")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [paymentStep]);
 
   // 1. Auto-restore draft from localStorage on initial load
   useEffect(() => {
@@ -369,7 +389,7 @@ export default function AdmissionPage() {
       );
       return false;
     }
-    if (!formData.email.trim() || !formData.email.includes("@")) {
+    if (!isValidEmail(formData.email)) {
       showToast(
         language === "en"
           ? "Please enter a valid email address."
@@ -598,7 +618,7 @@ export default function AdmissionPage() {
     setPaymentError("");
 
     try {
-      const { db } = await import("@/firebase");
+      const { db, auth } = await import("@/firebase");
       const { collection, addDoc, serverTimestamp, doc, setDoc } = await import(
         "firebase/firestore"
       );
@@ -607,7 +627,8 @@ export default function AdmissionPage() {
         programs.find((p) => p.id === formData.program) || programs[0];
 
       const applicationPayload = {
-        userId: user?.uid || null,
+        // Must match the actual sign-in; a cached profile would be refused.
+        userId: auth.currentUser?.uid || null,
         name: formData.name.trim(),
         gender: formData.gender,
         birthDate: formData.birthDate,
@@ -648,43 +669,7 @@ export default function AdmissionPage() {
 
       // 2. Send e-postvarsel til administrasjonen via 'support_emails'
       try {
-        const safeName = escapeHtml(formData.name.trim());
         const rawEmail = sanitizeEmail(formData.email);
-        const safeEmail = escapeHtml(rawEmail);
-        const safePhone = escapeHtml(formData.phone.trim());
-        const safeBirthDate = escapeHtml(formData.birthDate || "-");
-        const safeGender = escapeHtml(formData.gender || "-");
-        const safeMaritalStatus = escapeHtml(formData.maritalStatus || "-");
-        const safeAddress = escapeHtml(formData.address.trim() || "-");
-        const safeOccupation = escapeHtml(formData.occupation.trim() || "-");
-        const safeProgTitle = escapeHtml(prog.title);
-        const safeProgCode = escapeHtml(prog.code);
-        const safePaymentPlan =
-          formData.paymentPlan === "monthly"
-            ? "Månedlig delbetaling (1 000,- / $100 USD per mnd i 10 mnd)"
-            : formData.paymentPlan === "biannual" ||
-                formData.paymentPlan === "semester"
-              ? "Halvårlig betaling (5 000,- / $500 USD to ganger i året)"
-              : "Hele prisen på en gang (10 000,- / $1,000 USD fullt studieår)";
-        const safeChurchCommunity = escapeHtml(
-          formData.churchCommunity.trim() || "-",
-        );
-        const safeCurrentMinistry = escapeHtml(
-          formData.currentMinistry.trim() || "-",
-        );
-        const safeMinistryCalling = escapeHtml(
-          formData.ministryCalling.trim() || "-",
-        );
-        const safeReference = escapeHtml(formData.reference.trim() || "-");
-        const safeTestimony = escapeHtmlWithLineBreaks(
-          formData.testimony.trim() || "",
-        );
-        const safeWhySeeking = escapeHtmlWithLineBreaks(
-          formData.whySeeking.trim() || "",
-        );
-        const quoteText = safeTestimony || safeWhySeeking;
-        const safeDocId = escapeHtml(docRef.id);
-
         const emailPlanText =
           formData.paymentPlan === "monthly"
             ? "Månedlig (1 000,- per mnd)"
@@ -700,218 +685,6 @@ export default function AdmissionPage() {
           message: {
             subject: `[HKPC Opptak] Ny søknad fra ${sanitizeEmailSubject(formData.name)}`,
             text: `Det har kommet inn en ny søknad om opptak ved HKPC!\n\nNavn: ${formData.name.trim()}\nE-post: ${formData.email.trim()}\nTelefon: ${formData.phone.trim()}\nStudielinje: ${prog.title} (${prog.code})\nBetalingsordning: ${emailPlanText}\n\nÅpne Google Regneark eller administrasjonsportalen for å se hele søknaden med vitnesbyrd og referanser.`,
-            html: `
-              <!DOCTYPE html>
-              <html lang="no">
-              <head>
-                <meta charset="utf-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <style>
-                  @media only screen and (max-width: 620px) {
-                    .email-container { width: 100% !important; border-radius: 12px !important; }
-                    .mobile-padding { padding-left: 16px !important; padding-right: 16px !important; }
-                    .mobile-header-padding { padding: 20px 16px !important; }
-                    .mobile-field-label { width: 110px !important; font-size: 13px !important; }
-                    .mobile-field-val { font-size: 13px !important; }
-                  }
-                </style>
-              </head>
-              <body style="margin: 0; padding: 0; background-color: #F6F4F8; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #271F30;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F6F4F8; margin: 0; padding: 20px 8px 40px 8px;">
-                  <tr>
-                    <td align="center">
-                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-container" style="width: 100%; max-width: 600px; background-color: #FFFFFF; border-radius: 20px; overflow: hidden; border: 1px solid #E2DCE7; box-shadow: 0 10px 30px rgba(86, 18, 145, 0.07);">
-                        <tr>
-                          <td class="mobile-header-padding" style="background-color: #561291; border-top: 4px solid #D7B978; padding: 26px 28px; text-align: left;">
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                              <tr>
-                                <td width="52" valign="middle" style="padding-right: 14px;">
-                                  <img src="https://hkpc.no/logo.png" alt="HKPC Logo" width="48" height="48" style="display: block; border-radius: 50%; border: 2px solid #D7B978; background-color: #FFFFFF; object-fit: contain;">
-                                </td>
-                                <td valign="middle">
-                                  <div style="font-family: 'Playfair Display', Georgia, serif; font-size: 19px; font-weight: 700; color: #FFFFFF; line-height: 24px; letter-spacing: 0.01em;">
-                                    His Kingdom Prophetic Community
-                                  </div>
-                                  <div style="font-size: 10px; font-weight: 600; color: #D7B978; text-transform: uppercase; letter-spacing: 0.12em; margin-top: 2px;">
-                                    Profetisk Skole &amp; Utrustningssenter
-                                  </div>
-                                </td>
-                              </tr>
-                            </table>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td class="mobile-padding" style="padding: 28px 24px 20px 24px;">
-                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px;">
-                              <tr>
-                                <td style="background-color: #FBF5E7; border: 1px solid #D7B978; border-radius: 9999px; padding: 5px 14px; font-size: 11px; font-weight: 700; color: #561291; text-transform: uppercase; letter-spacing: 0.08em;">
-                                  ✦ Ny søknad om opptak
-                                </td>
-                              </tr>
-                            </table>
-                            <h1 style="margin: 0 0 10px 0; font-family: 'Playfair Display', Georgia, serif; font-size: 24px; line-height: 32px; font-weight: 700; color: #271F30;">
-                              Ny søknad fra ${safeName}
-                            </h1>
-                            <p style="margin: 0 0 22px 0; font-size: 15px; line-height: 24px; color: #6D6575;">
-                              Det har kommet inn en ny søknad om opptak ved <strong>HKPC</strong>! Nedenfor finner du en oversikt over søkerens personalia og opptaksdetaljer:
-                            </p>
-                            
-                            <!-- BENTO KORT 1: Personalia -->
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FAF8FC; border: 1px solid #EAE6EF; border-radius: 14px; margin-bottom: 16px; overflow: hidden;">
-                              <tr>
-                                <td style="padding: 18px 20px;">
-                                  <div style="font-size: 11px; font-weight: 700; color: #561291; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; border-bottom: 1px solid #EAE6EF; padding-bottom: 8px;">
-                                    1. Personalia &amp; Kontaktinformasjon
-                                  </div>
-                                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 22px;">
-                                    <tr>
-                                      <td width="130" valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Fullt navn:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30; font-weight: 700;">${safeName}</td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">E-postadresse:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0;">
-                                        <a href="mailto:${safeEmail}" style="color: #561291; font-weight: 600; text-decoration: underline;">${safeEmail}</a>
-                                      </td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Telefon:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0;">
-                                        <a href="tel:${safePhone}" style="color: #561291; font-weight: 600; text-decoration: none;">${safePhone}</a>
-                                      </td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Fødselsdato:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30;">${safeBirthDate}</td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Kjønn / Sivil:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30;">${safeGender} • ${safeMaritalStatus}</td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Adresse / Sted:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30;">${safeAddress}</td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Yrke / Utdanning:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30;">${safeOccupation}</td>
-                                    </tr>
-                                  </table>
-                                </td>
-                              </tr>
-                            </table>
-
-                            <!-- BENTO KORT 2: Studielinje -->
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FAF8FC; border: 1px solid #EAE6EF; border-radius: 14px; margin-bottom: 16px; overflow: hidden;">
-                              <tr>
-                                <td style="padding: 18px 20px;">
-                                  <div style="font-size: 11px; font-weight: 700; color: #561291; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; border-bottom: 1px solid #EAE6EF; padding-bottom: 8px;">
-                                    2. Studielinje &amp; Praktiske Rammer
-                                  </div>
-                                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 22px;">
-                                    <tr>
-                                      <td width="130" valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Studielinje:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30; font-weight: 700;">
-                                        ${safeProgTitle} 
-                                        <span style="display: inline-block; background-color: #561291; color: #FFFFFF; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 4px; margin-left: 4px; text-transform: uppercase; letter-spacing: 0.04em;">${safeProgCode}</span>
-                                      </td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Betalingsordning:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30; font-weight: 600;">${safePaymentPlan}</td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Språk &amp; Kickoff:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30;">Godtatt (Engelsk undervisning + Kickoff i Norge 20.–22. aug 2027)</td>
-                                    </tr>
-                                  </table>
-                                </td>
-                              </tr>
-                            </table>
-
-                            <!-- BENTO KORT 3: Bakgrunn & Referanse -->
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FAF8FC; border: 1px solid #EAE6EF; border-radius: 14px; margin-bottom: 22px; overflow: hidden;">
-                              <tr>
-                                <td style="padding: 18px 20px;">
-                                  <div style="font-size: 11px; font-weight: 700; color: #561291; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; border-bottom: 1px solid #EAE6EF; padding-bottom: 8px;">
-                                    3. Bakgrunn, Tjeneste &amp; Referanse
-                                  </div>
-                                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px; line-height: 22px;">
-                                    <tr>
-                                      <td width="130" valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Menighet:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30;">${safeChurchCommunity}</td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Nåværende tjeneste:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30;">${safeCurrentMinistry}</td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Kall / nådegave:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30;">${safeMinistryCalling}</td>
-                                    </tr>
-                                    <tr>
-                                      <td valign="top" class="mobile-field-label" style="padding: 4px 0; color: #6D6575; font-weight: 500;">Oppgitt referanse:</td>
-                                      <td valign="top" class="mobile-field-val" style="padding: 4px 0; color: #271F30; font-weight: 700;">${safeReference}</td>
-                                    </tr>
-                                  </table>
-
-                                  ${
-                                    quoteText
-                                      ? `
-                                  <div style="margin-top: 14px; padding: 12px 16px; background-color: #FFFFFF; border-left: 3px solid #561291; border-radius: 0 10px 10px 0; font-size: 13px; line-height: 20px; color: #464554; font-style: italic; word-break: break-word;">
-                                    &ldquo;${quoteText}&rdquo;
-                                  </div>`
-                                      : ""
-                                  }
-                                </td>
-                              </tr>
-                            </table>
-
-                            <!-- Call to Action Box -->
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background: linear-gradient(135deg, #FAF8FC 0%, #F5EEFC 100%); border: 1px solid #E2DCE7; border-radius: 16px; margin-bottom: 6px;">
-                              <tr>
-                                <td style="padding: 24px 20px; text-align: center;">
-                                  <div style="font-size: 13px; font-weight: 600; color: #561291; margin-bottom: 6px;">
-                                    Fullstendig søknadsdokumentasjon
-                                  </div>
-                                  <div style="font-size: 14px; color: #464554; line-height: 20px; margin-bottom: 18px;">
-                                    Åpne Google Regneark eller administrasjonsportalen for å se hele søknaden med vitnesbyrd og referanser.
-                                  </div>
-                                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
-                                    <tr>
-                                      <td align="center" style="border-radius: 12px; background-color: #561291;">
-                                        <a href="https://app.hkpc.no/admin?section=admissions" target="_blank" style="display: inline-block; padding: 14px 28px; font-size: 14px; font-weight: 700; color: #FFFFFF; text-decoration: none; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.05em; min-height: 44px; line-height: 20px; box-sizing: border-box;">
-                                          Åpne Adminportalen &rarr;
-                                        </a>
-                                      </td>
-                                    </tr>
-                                  </table>
-                                </td>
-                              </tr>
-                            </table>
-
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="background-color: #FAF8FC; border-top: 1px solid #EAE6EF; padding: 22px 24px; text-align: center;">
-                            <div style="font-size: 12px; font-weight: 700; color: #561291; margin-bottom: 4px;">
-                              His Kingdom Prophetic Community (HKPC)
-                            </div>
-                            <div style="font-size: 11px; color: #6D6575; line-height: 18px; margin-bottom: 8px;">
-                              Offisiell søknadsportal: <a href="https://hkpc.no" target="_blank" style="color: #561291; text-decoration: underline;">hkpc.no</a> • Kontakt: <a href="mailto:school@hiskingdomministry.no" style="color: #561291; text-decoration: underline;">school@hiskingdomministry.no</a>
-                            </div>
-                            <div style="font-size: 10px; color: #8F8B99;">
-                              Søknads-ID: ${safeDocId} • Registrert via www.hkpc.no/admission
-                            </div>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                  </tr>
-                </table>
-              </body>
-              </html>
-            `,
           },
         });
       } catch (emailErr) {
@@ -960,8 +733,8 @@ export default function AdmissionPage() {
       console.error("Submission failed:", err);
       showToast(
         language === "en"
-          ? "Failed to submit application: " + err.message
-          : "Kunne ikke sende søknad: " + err.message,
+          ? "Your application was not sent. Your answers are saved on this device. Please try again, or contact school@hiskingdomministry.no."
+          : "Søknaden ble ikke sendt. Svarene dine er lagret på denne enheten. Prøv igjen, eller kontakt school@hiskingdomministry.no.",
         "error",
       );
     } finally {
