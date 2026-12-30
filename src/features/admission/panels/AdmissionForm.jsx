@@ -72,6 +72,7 @@ export default function AdmissionForm({
               <input
                 type="text"
                 name="name"
+                maxLength={120}
                 required
                 placeholder={
                   language === "en"
@@ -177,6 +178,7 @@ export default function AdmissionForm({
               <input
                 type="email"
                 name="email"
+                maxLength={254}
                 required
                 placeholder="ola@eksempel.no"
                 value={formData.email}
@@ -199,6 +201,7 @@ export default function AdmissionForm({
               <input
                 type="tel"
                 name="phone"
+                maxLength={35}
                 required
                 placeholder="+47 000 00 000"
                 value={formData.phone}
@@ -221,6 +224,7 @@ export default function AdmissionForm({
               <input
                 type="text"
                 name="occupation"
+                maxLength={150}
                 required
                 placeholder={
                   language === "en"
@@ -248,6 +252,7 @@ export default function AdmissionForm({
             <input
               type="text"
               name="address"
+              maxLength={250}
               required
               placeholder={
                 language === "en"
@@ -765,6 +770,7 @@ export default function AdmissionForm({
             </p>
             <textarea
               name="whySeeking"
+              maxLength={3000}
               required
               rows={3}
               value={formData.whySeeking}
@@ -791,6 +797,7 @@ export default function AdmissionForm({
             </label>
             <textarea
               name="expectations"
+              maxLength={3000}
               required
               rows={3}
               value={formData.expectations}
@@ -817,6 +824,7 @@ export default function AdmissionForm({
             </label>
             <textarea
               name="howHeard"
+              maxLength={2000}
               required
               rows={3}
               value={formData.howHeard}
@@ -852,6 +860,7 @@ export default function AdmissionForm({
             </p>
             <textarea
               name="testimony"
+              maxLength={5000}
               required
               rows={3}
               value={formData.testimony}
@@ -888,6 +897,7 @@ export default function AdmissionForm({
             <input
               type="text"
               name="churchCommunity"
+              maxLength={2000}
               required
               value={formData.churchCommunity}
               onChange={handleInputChange}
@@ -913,6 +923,7 @@ export default function AdmissionForm({
             </label>
             <textarea
               name="currentMinistry"
+              maxLength={2000}
               required
               rows={3}
               value={formData.currentMinistry}
@@ -939,6 +950,7 @@ export default function AdmissionForm({
             </label>
             <textarea
               name="ministryCalling"
+              maxLength={2000}
               required
               rows={3}
               value={formData.ministryCalling}
@@ -974,6 +986,7 @@ export default function AdmissionForm({
             </p>
             <textarea
               name="dreamsVision"
+              maxLength={3000}
               required
               rows={3}
               value={formData.dreamsVision}
@@ -1000,6 +1013,7 @@ export default function AdmissionForm({
             </label>
             <textarea
               name="hobbies"
+              maxLength={1000}
               required
               rows={2}
               value={formData.hobbies}
@@ -1111,6 +1125,7 @@ export default function AdmissionForm({
             </p>
             <textarea
               name="reference"
+              maxLength={2000}
               required
               rows={3}
               value={formData.reference}
@@ -1146,6 +1161,7 @@ export default function AdmissionForm({
             </p>
             <textarea
               name="additionalNotes"
+              maxLength={2000}
               rows={3}
               value={formData.additionalNotes}
               onChange={handleInputChange}
