@@ -399,6 +399,7 @@ function buildEmailTemplateHtml(data, sheetUrl, nowFormatted) {
   var address = escapeHtml(data.address || "-");
   var occupation = escapeHtml(data.occupation || "-");
   var programTitle = escapeHtml(data.programTitle || "His Kingdom Prophetic Community (1. År)");
+  var programCode = escapeHtml(data.programCode || "1. ÅR");
   var paymentPlan = data.paymentPlan === "monthly" 
     ? "Månedlig delbetaling (1 000,- / $100 USD per mnd)" 
     : (data.paymentPlan === "biannual" || data.paymentPlan === "semester")
